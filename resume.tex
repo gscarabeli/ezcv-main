@@ -1,0 +1,186 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage{geometry}
+\geometry{a4paper, margin=0.75in}
+\usepackage{hyperref}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{fontawesome5}
+\usepackage{xparse}
+\usepackage{expl3}
+
+% Visual style
+\definecolor{darkblue}{RGB}{0,51,102}
+
+% PDF metadata and link colors (set after loading user data)
+
+% Section formatting
+\titleformat{\section}{\Large\bfseries\color{darkblue}}{}{0em}{}[\titlerule]
+\titlespacing*{\section}{0pt}{20pt}{10pt}
+
+% List presets for resume bullets (use the 'resitemize' env)
+\newlist{resitemize}{itemize}{1}
+\setlist[resitemize]{leftmargin=15pt, itemsep=2pt, topsep=2pt}
+
+% Remove page numbering
+\pagenumbering{gobble}
+
+% -------------------------------------------
+% Content model and render helpers (styling)
+% -------------------------------------------
+\newcommand{\contactSep}{\,$\bullet$\,}
+
+% Default section titles (user can override by defining in config.tex)
+\providecommand{\EducationTitle}{Education}
+\providecommand{\ExperienceTitle}{Experience}
+\providecommand{\ProjectsTitle}{Projects}
+
+% Aggregated content holders
+\ExplSyntaxOn
+\tl_new:N \g_education_content_tl
+\tl_new:N \g_experience_content_tl
+\tl_new:N \g_projects_content_tl
+
+% Local scratch variables for key-style APIs
+\tl_new:N \l__edu_title_tl
+\tl_new:N \l__edu_duration_tl
+\tl_new:N \l__edu_location_tl
+\tl_new:N \l__edu_grade_tl
+\tl_new:N \l__edu_coursework_tl
+
+\tl_new:N \l__exp_role_tl
+\tl_new:N \l__exp_duration_tl
+\tl_new:N \l__exp_company_tl
+\tl_new:N \l__exp_location_tl
+\seq_new:N \l__exp_bullets_seq
+
+\tl_new:N \l__proj_title_tl
+\tl_new:N \l__proj_duration_tl
+\tl_new:N \l__proj_url_tl
+\seq_new:N \l__proj_bullets_seq
+
+% Public accessors used by section files
+\NewDocumentCommand{\EducationContent}{}{\tl_use:N \g_education_content_tl}
+\NewDocumentCommand{\ExperienceContent}{}{\tl_use:N \g_experience_content_tl}
+\NewDocumentCommand{\ProjectsContent}{}{\tl_use:N \g_projects_content_tl}
+
+% \AddEducation{ \title{...} \duration{...} \location{...} [\grade{...}] }
+\NewDocumentCommand{\AddEducation}{m}{%
+  \group_begin:
+  \tl_clear:N \l__edu_title_tl
+  \tl_clear:N \l__edu_duration_tl
+  \tl_clear:N \l__edu_location_tl
+  \tl_clear:N \l__edu_grade_tl
+  \tl_clear:N \l__edu_coursework_tl
+  % local setters
+  \def\title##1{\tl_set:Nn \l__edu_title_tl {##1}}
+  \def\duration##1{\tl_set:Nn \l__edu_duration_tl {##1}}
+  \def\location##1{\tl_set:Nn \l__edu_location_tl {##1}}
+  \def\grade##1{\tl_set:Nn \l__edu_grade_tl {##1}}
+  \def\coursework##1{\tl_set:Nn \l__edu_coursework_tl {##1}}
+  % execute user body
+  #1
+  % render (global append)
+  \tl_gput_right:Nx \g_education_content_tl
+    {\exp_not:N \textbf{\tl_use:N \l__edu_title_tl} \hfill \exp_not:N \textit{\tl_use:N \l__edu_duration_tl} \\
+     \tl_use:N \l__edu_location_tl \hfill \tl_if_empty:NF \l__edu_grade_tl { \exp_not:N \textit{\tl_use:N \l__edu_grade_tl} } \\
+     \tl_if_empty:NF \l__edu_coursework_tl { \tl_use:N \l__edu_coursework_tl \\ }
+     \exp_not:N \par\exp_not:N \vspace{8pt}}
+  \group_end:
+}
+
+% \AddExperience{ \role{...} \duration{...} \company{...} \location{...} \bullet{...} \bullet{...} }
+\NewDocumentCommand{\AddExperience}{m}{%
+  \group_begin:
+  \tl_clear:N \l__exp_role_tl
+  \tl_clear:N \l__exp_duration_tl
+  \tl_clear:N \l__exp_company_tl
+  \tl_clear:N \l__exp_location_tl
+  \seq_clear:N \l__exp_bullets_seq
+  % local setters
+  \def\role##1{\tl_set:Nn \l__exp_role_tl {##1}}
+  \def\duration##1{\tl_set:Nn \l__exp_duration_tl {##1}}
+  \def\company##1{\tl_set:Nn \l__exp_company_tl {##1}}
+  \def\location##1{\tl_set:Nn \l__exp_location_tl {##1}}
+  \def\bullet##1{\seq_put_right:Nn \l__exp_bullets_seq {##1}}
+  % execute user body
+  #1
+  % render
+  \tl_gput_right:Nx \g_experience_content_tl
+    {\exp_not:N \textbf{\tl_use:N \l__exp_role_tl} \hfill \exp_not:N \textit{\tl_use:N \l__exp_duration_tl} \\
+     \tl_use:N \l__exp_company_tl \hfill \tl_use:N \l__exp_location_tl
+     \exp_not:N \par\exp_not:N \begin{itemize}[leftmargin=15pt, itemsep=2pt, topsep=2pt]}
+  \seq_map_inline:Nn \l__exp_bullets_seq {\tl_gput_right:Nn \g_experience_content_tl {\item ##1}}
+  \tl_gput_right:Nn \g_experience_content_tl {\end{itemize}\vspace{8pt}}
+  \group_end:
+}
+
+% \AddProject{ \title{...} \duration{...} \url{...} \bullet{...} }
+\NewDocumentCommand{\AddProject}{m}{%
+  \group_begin:
+  \tl_clear:N \l__proj_title_tl
+  \tl_clear:N \l__proj_duration_tl
+  \tl_clear:N \l__proj_url_tl
+  \seq_clear:N \l__proj_bullets_seq
+  % local setters
+  \def\title##1{\tl_set:Nn \l__proj_title_tl {##1}}
+  \def\duration##1{\tl_set:Nn \l__proj_duration_tl {##1}}
+  \def\url##1{\tl_set:Nn \l__proj_url_tl {##1}}
+  \def\bullet##1{\seq_put_right:Nn \l__proj_bullets_seq {##1}}
+  % execute user body
+  #1
+  % render
+  \tl_gput_right:Nx \g_projects_content_tl
+    {\exp_not:N \textbf{\tl_use:N \l__proj_title_tl} \hfill \exp_not:N \textit{\tl_use:N \l__proj_duration_tl} \\
+     \exp_not:N \href{\tl_use:N \l__proj_url_tl}{\tl_use:N \l__proj_url_tl}
+     \exp_not:N \par\exp_not:N \begin{itemize}[leftmargin=15pt, itemsep=2pt, topsep=2pt]}
+  \seq_map_inline:Nn \l__proj_bullets_seq {\tl_gput_right:Nn \g_projects_content_tl {\item ##1}}
+  \tl_gput_right:Nn \g_projects_content_tl {\end{itemize}\vspace{8pt}}
+  \group_end:
+}
+\ExplSyntaxOff
+
+% Header renderer
+\newcommand{\renderHeader}{%
+  \begin{center}
+    {\huge\bfseries \Name} \\[8pt]
+    \href{mailto:\Email}{\Email}\quad
+    \faLinkedin\ \href{\LinkedInURL}{\LinkedInDisplay}\quad
+    \faGithub\ \href{\GitHubURL}{\GitHubDisplay} \\[4pt]
+    \Phone \contactSep \Location
+  \end{center}%
+}
+
+% Section rendering (only if content exists)
+\ExplSyntaxOn
+\NewDocumentCommand{\renderSections}{}{
+  \tl_if_empty:NF \g_education_content_tl {\input{sections/education.tex}}
+  \tl_if_empty:NF \g_experience_content_tl {\input{sections/experience.tex}}
+  \tl_if_empty:NF \g_projects_content_tl {\input{sections/projects.tex}}
+}
+\ExplSyntaxOff
+
+% Load user configuration (identity and data entries only)
+\input{config.tex}
+
+% Now that user data is loaded, set PDF metadata
+\hypersetup{
+    colorlinks=true,
+    linkcolor=darkblue,
+    urlcolor=darkblue,
+    pdftitle={\Name\ \textendash{} Resume},
+    pdfauthor={\Name}
+}
+
+\begin{document}
+
+% Header
+\renderHeader
+
+\vspace{10pt}
+
+% Sections (order controlled in config.tex)
+\renderSections
+
+\end{document}
