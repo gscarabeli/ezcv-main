@@ -26,28 +26,31 @@
 % Remove page numbering
 \pagenumbering{gobble}
 
+% Remove paragraph indentation globally
+\setlength{\parindent}{0pt}
+
 % -------------------------------------------
 % Content model and render helpers (styling)
 % -------------------------------------------
 \newcommand{\contactSep}{\,$\bullet$\,}
 
 % Default section titles (user can override by defining in config.tex)
-\providecommand{\EducationTitle}{Education}
-\providecommand{\ExperienceTitle}{Experience}
-\providecommand{\ProjectsTitle}{Projects}
+\providecommand{\SkillsTitle}{Habilidades}
+\providecommand{\ExperienceTitle}{Experiência}
+\providecommand{\ProjectsTitle}{Projeto Principal}
+\providecommand{\EducationTitle}{Educação}
+\providecommand{\LanguageTitle}{Idiomas}
 
 % Aggregated content holders
 \ExplSyntaxOn
-\tl_new:N \g_education_content_tl
+\tl_new:N \l__skill_name_tl
+\tl_new:N \l__skill_proficiency_tl
+
+\tl_new:N \g_skills_content_tl
 \tl_new:N \g_experience_content_tl
 \tl_new:N \g_projects_content_tl
-
-% Local scratch variables for key-style APIs
-\tl_new:N \l__edu_title_tl
-\tl_new:N \l__edu_duration_tl
-\tl_new:N \l__edu_location_tl
-\tl_new:N \l__edu_grade_tl
-\tl_new:N \l__edu_coursework_tl
+\tl_new:N \g_education_content_tl
+\tl_new:N \g_language_content_tl
 
 \tl_new:N \l__exp_role_tl
 \tl_new:N \l__exp_duration_tl
@@ -60,32 +63,38 @@
 \tl_new:N \l__proj_url_tl
 \seq_new:N \l__proj_bullets_seq
 
+% Local scratch variables for key-style APIs
+\tl_new:N \l__edu_title_tl
+\tl_new:N \l__edu_duration_tl
+\tl_new:N \l__edu_location_tl
+\tl_new:N \l__edu_grade_tl
+\tl_new:N \l__edu_coursework_tl
+
+\tl_new:N \l__lang_name_tl
+\tl_new:N \l__lang_proficiency_tl
+
+
 % Public accessors used by section files
-\NewDocumentCommand{\EducationContent}{}{\tl_use:N \g_education_content_tl}
+\NewDocumentCommand{\SkillsContent}{}{\tl_use:N \g_skills_content_tl}
 \NewDocumentCommand{\ExperienceContent}{}{\tl_use:N \g_experience_content_tl}
 \NewDocumentCommand{\ProjectsContent}{}{\tl_use:N \g_projects_content_tl}
+\NewDocumentCommand{\EducationContent}{}{\tl_use:N \g_education_content_tl}
+\NewDocumentCommand{\LanguageContent}{}{\tl_use:N \g_language_content_tl}
 
-% \AddEducation{ \title{...} \duration{...} \location{...} [\grade{...}] }
-\NewDocumentCommand{\AddEducation}{m}{%
+
+% \AddSkill{ \title{...} \proficiency{...} }
+\NewDocumentCommand{\AddSkill}{m}{%
   \group_begin:
-  \tl_clear:N \l__edu_title_tl
-  \tl_clear:N \l__edu_duration_tl
-  \tl_clear:N \l__edu_location_tl
-  \tl_clear:N \l__edu_grade_tl
-  \tl_clear:N \l__edu_coursework_tl
+  \tl_clear:N \l__skill_name_tl
+  \tl_clear:N \l__skill_proficiency_tl
   % local setters
-  \def\title##1{\tl_set:Nn \l__edu_title_tl {##1}}
-  \def\duration##1{\tl_set:Nn \l__edu_duration_tl {##1}}
-  \def\location##1{\tl_set:Nn \l__edu_location_tl {##1}}
-  \def\grade##1{\tl_set:Nn \l__edu_grade_tl {##1}}
-  \def\coursework##1{\tl_set:Nn \l__edu_coursework_tl {##1}}
+  \def\title##1{\tl_set:Nn \l__skill_name_tl {##1}}
+  \def\proficiency##1{\tl_set:Nn \l__skill_proficiency_tl {##1}}
   % execute user body
   #1
-  % render (global append)
-  \tl_gput_right:Nx \g_education_content_tl
-    {\exp_not:N \textbf{\tl_use:N \l__edu_title_tl} \hfill \exp_not:N \textit{\tl_use:N \l__edu_duration_tl} \\
-     \tl_use:N \l__edu_location_tl \hfill \tl_if_empty:NF \l__edu_grade_tl { \exp_not:N \textit{\tl_use:N \l__edu_grade_tl} } \\
-     \tl_if_empty:NF \l__edu_coursework_tl { \tl_use:N \l__edu_coursework_tl \\ }
+  % render
+  \tl_gput_right:Nx \g_skills_content_tl
+    {\exp_not:N \textbf{\tl_use:N \l__skill_name_tl} \hfill \exp_not:N \tl_use:N \l__skill_proficiency_tl
      \exp_not:N \par\exp_not:N \vspace{8pt}}
   \group_end:
 }
@@ -139,6 +148,49 @@
   \tl_gput_right:Nn \g_projects_content_tl {\end{itemize}\vspace{8pt}}
   \group_end:
 }
+
+% \AddEducation{ \title{...} \duration{...} \location{...} [\grade{...}] }
+\NewDocumentCommand{\AddEducation}{m}{%
+  \group_begin:
+  \tl_clear:N \l__edu_title_tl
+  \tl_clear:N \l__edu_duration_tl
+  \tl_clear:N \l__edu_location_tl
+  \tl_clear:N \l__edu_grade_tl
+  \tl_clear:N \l__edu_coursework_tl
+  % local setters
+  \def\title##1{\tl_set:Nn \l__edu_title_tl {##1}}
+  \def\duration##1{\tl_set:Nn \l__edu_duration_tl {##1}}
+  \def\location##1{\tl_set:Nn \l__edu_location_tl {##1}}
+  \def\grade##1{\tl_set:Nn \l__edu_grade_tl {##1}}
+  \def\coursework##1{\tl_set:Nn \l__edu_coursework_tl {##1}}
+  % execute user body
+  #1
+  % render (global append)
+  \tl_gput_right:Nx \g_education_content_tl
+    {\exp_not:N \textbf{\tl_use:N \l__edu_title_tl} \hfill \exp_not:N \textit{\tl_use:N \l__edu_duration_tl} \\
+     \tl_use:N \l__edu_location_tl \hfill \tl_if_empty:NF \l__edu_grade_tl { \exp_not:N \textit{\tl_use:N \l__edu_grade_tl} } \\
+     \tl_if_empty:NF \l__edu_coursework_tl { \tl_use:N \l__edu_coursework_tl \\ }
+     \exp_not:N \par\exp_not:N \vspace{8pt}}
+  \group_end:
+}
+
+% \AddLanguage{ \title{...} \proficiency{...} }
+\NewDocumentCommand{\AddLanguage}{m}{%
+  \group_begin:
+  \tl_clear:N \l__lang_name_tl
+  \tl_clear:N \l__lang_proficiency_tl
+  % local setters
+  \def\title##1{\tl_set:Nn \l__lang_name_tl {##1}}
+  \def\proficiency##1{\tl_set:Nn \l__lang_proficiency_tl {##1}}
+  % execute user body
+  #1
+  % render
+  \tl_gput_right:Nx \g_language_content_tl
+    {\exp_not:N \textbf{\tl_use:N \l__lang_name_tl} \hfill \exp_not:N \tl_use:N \l__lang_proficiency_tl
+     \exp_not:N \par\exp_not:N \vspace{8pt}}
+  \group_end:
+}
+
 \ExplSyntaxOff
 
 % Header renderer
@@ -155,9 +207,11 @@
 % Section rendering (only if content exists)
 \ExplSyntaxOn
 \NewDocumentCommand{\renderSections}{}{
-  \tl_if_empty:NF \g_education_content_tl {\input{sections/education.tex}}
+  \tl_if_empty:NF \g_skills_content_tl {\input{sections/skills.tex}}
   \tl_if_empty:NF \g_experience_content_tl {\input{sections/experience.tex}}
   \tl_if_empty:NF \g_projects_content_tl {\input{sections/projects.tex}}
+  \tl_if_empty:NF \g_education_content_tl {\input{sections/education.tex}}
+  \tl_if_empty:NF \g_language_content_tl {\input{sections/language.tex}}
 }
 \ExplSyntaxOff
 
